@@ -1,7 +1,9 @@
+import json
 from tkinter import *
 from tkinter import messagebox
 import random
 import pyperclip
+
 
 # ---------------------------- PASSWORD GENERATOR ------------------------------- #
 def generate_password():
@@ -35,24 +37,69 @@ def save():
     website = website_field.get()
     contact = contact_field.get()
     password = password_field.get()
+    new_data = {
+        website : {
+            "email" : contact,
+            "password" : password
 
-    if len(website) == 0 or len(password) == 0 or len(contact):
+        }}
+
+    if len(website) == 0 or len(password) == 0 or len(contact) == 0:
         messagebox.showinfo(title="Oops", message="Don't leave fields empty")
     else:
-        ok = messagebox.askokcancel(title=website, message=f"There are the details entered: \nEmail: {contact}"
+        ok = messagebox.askokcancel(title=f"{website}", message=f"There are the details entered: \nEmail: {contact}"
                                                            f" \nPassword: {password} \nIs it ok to save?")
 
         if ok:
-            with open("data.txt", "a") as file:
-                file.write(f"{website} | {contact} | {password}\n")
 
-            # Clear fields
-            website_field.delete(0, END)
-            password_field.delete(0, END)
-            contact_field.delete(0, END)  # remove if you want to reuse email
+            # if you want to use .txt file
+            # with open("data.txt", "a") as file:
+            #     file.write(f"{website} | {contact} | {password}\n")
+
+            # Using .json file
+            try:
+
+                with open("data.json", "r") as file:
+                    # Reading old data
+                    data = json.load(file)
+
+            except FileNotFoundError:
+                with open("data.json", "w") as file:
+                    # saving updated data
+                    json.dump(new_data, file, indent=4)
+
+            else:
+                #Updating old data with new data
+                data.update(new_data)
+
+                with open("data.json", "w") as file:
+                    #saving updated data
+                    json.dump(data, file, indent=4)
+
+            finally:
+                # Clear fields
+                website_field.delete(0, END)
+                password_field.delete(0, END)
+                contact_field.delete(0, END)  # remove if you want to reuse email
 
 
+# ---------------------------- FIND PASSWORD ------------------------------- #
 
+def find_password():
+    website = website_field.get()
+
+    try:
+        with open("data.json", "r") as file:
+            data = json.load(file)
+    except FileNotFoundError:
+        messagebox.showinfo(title="Error", message="No Data File Found")
+    else:
+        if website in data:
+            email = data[website]['contact']
+            password = data[website]['password']
+            messagebox.showinfo(title=f"{website}", message=f"Email: {email}\nPassword: {password}")
+        else:
+            messagebox.showinfo(title="Error", message=f"No details for the {website}")
 
 
 # ---------------------------- UI SETUP ------------------------------- #
@@ -68,9 +115,13 @@ canvas.grid(column=1,row=0)
 
 website_label = Label(text="Website:")
 website_label.grid(column=0,row=1)
-website_field = Entry(width=40)
+website_field = Entry(width=21)
 website_field.focus()
-website_field.grid(column=1,row=1,columnspan=2)
+website_field.grid(column=1,row=1)
+
+search_button = Button(text="Search", width=15, command=find_password)
+search_button.grid(column=2,row=1)
+
 
 contact_label = Label(text="Email/Username:")
 contact_label.grid(column=0,row=2)
